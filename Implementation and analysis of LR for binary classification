@@ -1,0 +1,116 @@
+# ===============================
+# 1. Imports
+# ===============================
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, precision_score, recall_score
+
+# ===============================
+# 2. Generate Dataset
+# ===============================
+X, y = make_classification(
+    n_samples=200,
+    n_features=2,
+    n_informative=2,
+    n_redundant=0,
+    n_classes=2,
+    random_state=42
+)
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42
+)
+
+# ===============================
+# 3. Logistic Regression From Scratch
+# ===============================
+class LogisticRegressionScratch:
+    def __init__(self, lr=0.1, n_iters=1000):
+        self.lr = lr
+        self.n_iters = n_iters
+
+    def sigmoid(self, z):
+        return 1 / (1 + np.exp(-z))
+
+    def compute_cost(self, y, y_hat):
+        eps = 1e-15
+        return -np.mean(y*np.log(y_hat+eps) + (1-y)*np.log(1-y_hat+eps))
+
+    def fit(self, X, y):
+        n_samples, n_features = X.shape
+        self.w = np.zeros(n_features)
+        self.b = 0
+        self.losses = []
+
+        for _ in range(self.n_iters):
+            z = np.dot(X, self.w) + self.b
+            y_hat = self.sigmoid(z)
+
+            cost = self.compute_cost(y, y_hat)
+            self.losses.append(cost)
+
+            dw = (1/n_samples) * np.dot(X.T, (y_hat - y))
+            db = (1/n_samples) * np.sum(y_hat - y)
+
+            self.w -= self.lr * dw
+            self.b -= self.lr * db
+
+    def predict(self, X):
+        z = np.dot(X, self.w) + self.b
+        y_hat = self.sigmoid(z)
+        return np.where(y_hat >= 0.5, 1, 0)
+
+# ===============================
+# 4. Train Custom Model
+# ===============================
+custom_model = LogisticRegressionScratch(lr=0.1, n_iters=1000)
+custom_model.fit(X_train, y_train)
+
+y_pred_custom = custom_model.predict(X_test)
+
+print("🔹 Custom Model Results")
+print("Accuracy :", accuracy_score(y_test, y_pred_custom))
+print("Precision:", precision_score(y_test, y_pred_custom))
+print("Recall   :", recall_score(y_test, y_pred_custom))
+
+# ===============================
+# 5. Train Scikit-Learn Model
+# ===============================
+sk_model = LogisticRegression()
+sk_model.fit(X_train, y_train)
+
+y_pred_sk = sk_model.predict(X_test)
+
+print("\n🔹 Scikit-Learn Model Results")
+print("Accuracy :", accuracy_score(y_test, y_pred_sk))
+print("Precision:", precision_score(y_test, y_pred_sk))
+print("Recall   :", recall_score(y_test, y_pred_sk))
+
+# ===============================
+# 6. Plot Decision Boundary
+# ===============================
+def plot_decision_boundary(model, X, y):
+    x_min, x_max = X[:,0].min()-1, X[:,0].max()+1
+    y_min, y_max = X[:,1].min()-1, X[:,1].max()+1
+
+    xx, yy = np.meshgrid(
+        np.linspace(x_min, x_max, 300),
+        np.linspace(y_min, y_max, 300)
+    )
+
+    grid = np.c_[xx.ravel(), yy.ravel()]
+    preds = model.predict(grid).reshape(xx.shape)
+
+    plt.figure(figsize=(7,5))
+    plt.contourf(xx, yy, preds, alpha=0.3)
+    plt.scatter(X[:,0], X[:,1], c=y, edgecolors='k')
+    plt.title("Decision Boundary (Custom Logistic Regression)")
+    plt.xlabel("Feature 1")
+    plt.ylabel("Feature 2")
+    plt.show()
+
+plot_decision_boundary(custom_model, X_test, y_test)
